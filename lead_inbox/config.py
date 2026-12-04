@@ -98,15 +98,14 @@ def build_config(base_dir: Path, overrides: dict | None = None) -> dict:
         "MAIL_APP_PASSWORD": os.environ.get("MAIL_APP_PASSWORD", "").strip(),
         "MAIL_SMTP_HOST": os.environ.get("MAIL_SMTP_HOST", "smtp.gmail.com").strip(),
         "MAIL_SMTP_PORT": int(os.environ.get("MAIL_SMTP_PORT", "587")),
-        "EMAIL_FROM": os.environ.get("EMAIL_FROM", "allwinedward4@gmail.com").strip(),
-        "EMAIL_TO": os.environ.get("EMAIL_TO", "allwinedward4@gmail.com").strip(),
+        "EMAIL_FROM": os.environ.get("EMAIL_FROM", "").strip(),
+        "EMAIL_TO": os.environ.get("EMAIL_TO", "").strip(),
         "GEMINI_API_KEY": os.environ.get("GEMINI_API_KEY", "").strip(),
         "GEMINI_MODEL": (
             os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
             or "gemini-3.5-flash-lite"
         ),
         "APP_BASE_URL": os.environ.get("APP_BASE_URL", "").strip().rstrip("/"),
-        "LEAD_INBOX_DB_PATH": os.environ.get("LEAD_INBOX_DB_PATH", "").strip(),
         "SESSION_COOKIE_NAME": "lead_inbox_session",
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",

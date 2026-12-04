@@ -12,7 +12,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from lead_inbox import create_app
-from lead_inbox.leads import LeadRecord, SupabaseLeadStorage
+from lead_inbox.leads import LeadRecord, SQLiteLeadStorage, SupabaseLeadStorage
 from lead_inbox.notifications import NotificationResult, ResendEmailNotifier
 
 
@@ -61,11 +61,11 @@ class Phase1IntegrationTestCase(unittest.TestCase):
                 "TESTING": True,
                 "SECRET_KEY": "test-only-signing-key-not-used-in-prod",
                 "INBOX_PIN": "558899",
-                "LEAD_INBOX_DB_PATH": self.db_path,
                 "APP_BASE_URL": "https://lead-inbox.example.com",
                 "GEMINI_API_KEY": "",
             }
         )
+        self.app.extensions["lead_storage"] = SQLiteLeadStorage(self.db_path)
         self.client = self.app.test_client()
 
     def tearDown(self) -> None:
@@ -110,9 +110,10 @@ class Phase1IntegrationTestCase(unittest.TestCase):
                 "INBOX_PIN": "112233",
                 "SUPABASE_URL": "",
                 "SUPABASE_SECRET_KEY": "",
-                "LEAD_INBOX_DB_PATH": "",
+                "LEAD_INBOX_DB_PATH": self.db_path,
             }
         )
+        self.assertIsInstance(unconfigured.extensions["lead_storage"], SupabaseLeadStorage)
         client = unconfigured.test_client()
 
         apply_csrf = self._extract_csrf_token(

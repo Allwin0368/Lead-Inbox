@@ -357,6 +357,7 @@ class SupabaseLeadStorage:
                 "monthly_revenue": cleaned["monthly_revenue"],
                 "goals": cleaned["goals"],
                 "status": "New",
+                "follow_up_status": "New",
                 "notification_status": "pending",
             },
             prefer="return=representation",
@@ -384,19 +385,6 @@ class SupabaseLeadStorage:
             return None
         return LeadRecord.from_row(rows[0])
 
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
-
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only follow_up_status without altering AI score or lead details."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -405,7 +393,7 @@ class SupabaseLeadStorage:
         rows = self._request(
             "PATCH",
             f"leads?id=eq.{encoded_id}",
-            payload={"follow_up_status": status},
+            payload={"follow_up_status": status, "status": status},
             prefer="return=representation",
         )
         if not rows:
@@ -452,47 +440,6 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
-
-    def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
-        """Update only follow_up_status without altering AI score or lead details."""
-        if status not in FOLLOWUP_STATUS_OPTIONS:
-            raise ValueError(f"Unsupported follow-up status: {status}")
-        encoded_id = quote(str(lead_id), safe="")
-        rows = self._request(
-            "PATCH",
-            f"leads?id=eq.{encoded_id}",
-            payload={"follow_up_status": status},
-            prefer="return=representation",
-        )
-        if not rows:
-            return None
-        return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
 
     def update_notification_state(
         self,
@@ -517,116 +464,6 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
-
-    def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
-        """Update only follow_up_status without altering AI score or lead details."""
-        if status not in FOLLOWUP_STATUS_OPTIONS:
-            raise ValueError(f"Unsupported follow-up status: {status}")
-        encoded_id = quote(str(lead_id), safe="")
-        rows = self._request(
-            "PATCH",
-            f"leads?id=eq.{encoded_id}",
-            payload={"follow_up_status": status},
-            prefer="return=representation",
-        )
-        if not rows:
-            return None
-        return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
-
-    def update_ai_score_state(
-        self,
-        lead_id: str,
-        *,
-        status: str,
-        category: str | None = None,
-        explanation: str | None = None,
-        error: str | None = None,
-        scored_at: str | None = None,
-    ) -> LeadRecord | None:
-        """Persist AI scoring result onto an existing lead record."""
-        encoded_id = quote(str(lead_id), safe="")
-        rows = self._request(
-            "PATCH",
-            f"leads?id=eq.{encoded_id}",
-            payload={
-                "ai_status": status,
-                "ai_category": category,
-                "ai_explanation": explanation,
-                "ai_error": error[:500] if error else None,
-                "ai_scored_at": scored_at,
-            },
-            prefer="return=representation",
-        )
-        if not rows:
-            return None
-        return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
-
-    def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
-        """Update only follow_up_status without altering AI score or lead details."""
-        if status not in FOLLOWUP_STATUS_OPTIONS:
-            raise ValueError(f"Unsupported follow-up status: {status}")
-        encoded_id = quote(str(lead_id), safe="")
-        rows = self._request(
-            "PATCH",
-            f"leads?id=eq.{encoded_id}",
-            payload={"follow_up_status": status},
-            prefer="return=representation",
-        )
-        if not rows:
-            return None
-        return LeadRecord.from_row(rows[0])
-
-    def delete_lead(self, lead_id: str) -> bool:
-        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
-        clean_id = str(lead_id).strip()
-        if not clean_id:
-            return False
-        encoded_id = quote(clean_id, safe="")
-        rows = self._request(
-            "DELETE",
-            f"leads?id=eq.{encoded_id}",
-            prefer="return=representation",
-        )
-        return len(rows) > 0
 
 
 class SQLiteLeadStorage:
@@ -1135,12 +972,8 @@ class SQLiteLeadStorage:
             raise LeadStorageError("Unable to delete lead.") from exc
 
 
-def build_lead_storage(config: Mapping[str, object]):
-    """Select Supabase storage by default, or SQLite if LEAD_INBOX_DB_PATH is set."""
-    db_path = str(config.get("LEAD_INBOX_DB_PATH") or "").strip()
-    if db_path:
-        return SQLiteLeadStorage(db_path)
-
+def build_lead_storage(config: Mapping[str, object]) -> SupabaseLeadStorage:
+    """Always use Supabase PostgreSQL storage; never fall back to local SQLite files."""
     return SupabaseLeadStorage(
         supabase_url=str(config.get("SUPABASE_URL") or ""),
         secret_key=str(config.get("SUPABASE_SECRET_KEY") or ""),

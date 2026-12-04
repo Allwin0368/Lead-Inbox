@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lead_inbox import create_app
-from lead_inbox.leads import format_tel_href
+from lead_inbox.leads import SQLiteLeadStorage, format_tel_href
 
 
 class _MockGeminiResponse:
@@ -54,10 +54,10 @@ class Phase4AdminDeskTestCase(unittest.TestCase):
                 "TESTING": True,
                 "SECRET_KEY": "test-only-signing-key-not-used-in-prod",
                 "INBOX_PIN": "998877",
-                "LEAD_INBOX_DB_PATH": self.db_path,
                 "GEMINI_API_KEY": "AIza-test-phase4-only",
             }
         )
+        self.app.extensions["lead_storage"] = SQLiteLeadStorage(self.db_path)
         self.client = self.app.test_client()
 
     def tearDown(self) -> None:

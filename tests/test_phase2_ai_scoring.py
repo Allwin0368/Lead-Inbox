@@ -12,7 +12,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from lead_inbox import create_app
-from lead_inbox.leads import LeadRecord
+from lead_inbox.leads import LeadRecord, SQLiteLeadStorage
 from lead_inbox.scoring import (
     DEFAULT_GEMINI_MODEL,
     GeminiLeadScorer,
@@ -49,11 +49,11 @@ class GeminiAIScoringTestCase(unittest.TestCase):
                 "TESTING": True,
                 "SECRET_KEY": "test-only-signing-key-not-used-in-prod",
                 "INBOX_PIN": "778899",
-                "LEAD_INBOX_DB_PATH": self.db_path,
                 "GEMINI_API_KEY": "AIza-test-secret-do-not-leak",
                 "GEMINI_MODEL": DEFAULT_GEMINI_MODEL,
             }
         )
+        self.app.extensions["lead_storage"] = SQLiteLeadStorage(self.db_path)
         self.client = self.app.test_client()
 
     def tearDown(self) -> None:

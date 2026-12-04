@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from lead_inbox import create_app
-from lead_inbox.leads import LeadStorageError
+from lead_inbox.leads import LeadStorageError, SQLiteLeadStorage
 
 
 class _FailingLeadStorage:
@@ -31,9 +31,9 @@ class PublicLeadFormTestCase(unittest.TestCase):
                 "TESTING": True,
                 "SECRET_KEY": "test-only-signing-key-not-used-in-prod",
                 "LEAD_INBOX_PIN": "482910",
-                "LEAD_INBOX_DB_PATH": self.db_path,
             }
         )
+        self.app.extensions["lead_storage"] = SQLiteLeadStorage(self.db_path)
         self.client = self.app.test_client()
 
     def tearDown(self) -> None:
