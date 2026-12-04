@@ -384,6 +384,19 @@ class SupabaseLeadStorage:
             return None
         return LeadRecord.from_row(rows[0])
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only follow_up_status without altering AI score or lead details."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -398,6 +411,19 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
 
     def update_ai_score_state(
         self,
@@ -427,6 +453,19 @@ class SupabaseLeadStorage:
             return None
         return LeadRecord.from_row(rows[0])
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only follow_up_status without altering AI score or lead details."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -441,6 +480,19 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
 
     def update_notification_state(
         self,
@@ -466,6 +518,19 @@ class SupabaseLeadStorage:
             return None
         return LeadRecord.from_row(rows[0])
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only follow_up_status without altering AI score or lead details."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -480,6 +545,19 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
 
     def update_ai_score_state(
         self,
@@ -509,6 +587,19 @@ class SupabaseLeadStorage:
             return None
         return LeadRecord.from_row(rows[0])
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only follow_up_status without altering AI score or lead details."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -523,6 +614,19 @@ class SupabaseLeadStorage:
         if not rows:
             return None
         return LeadRecord.from_row(rows[0])
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        encoded_id = quote(clean_id, safe="")
+        rows = self._request(
+            "DELETE",
+            f"leads?id=eq.{encoded_id}",
+            prefer="return=representation",
+        )
+        return len(rows) > 0
 
 
 class SQLiteLeadStorage:
@@ -572,6 +676,33 @@ class SQLiteLeadStorage:
                         )
                         """
                     )
+                    existing_cols = {
+                        row["name"]
+                        for row in conn.execute("PRAGMA table_info(leads)").fetchall()
+                    }
+                    required_cols = [
+                        ("follow_up_status", "TEXT NOT NULL DEFAULT 'New'"),
+                        ("ai_category", "TEXT NULL"),
+                        ("ai_explanation", "TEXT NULL"),
+                        ("ai_status", "TEXT NOT NULL DEFAULT 'pending'"),
+                        ("ai_error", "TEXT NULL"),
+                        ("ai_scored_at", "TEXT NULL"),
+                        ("notification_status", "TEXT NOT NULL DEFAULT 'pending'"),
+                        ("notification_error", "TEXT NULL"),
+                        ("notified_at", "TEXT NULL"),
+                    ]
+                    added_followup = False
+                    for col_name, col_def in required_cols:
+                        if col_name not in existing_cols:
+                            conn.execute(
+                                f"ALTER TABLE leads ADD COLUMN {col_name} {col_def}"
+                            )
+                            if col_name == "follow_up_status":
+                                added_followup = True
+                    if added_followup and "status" in existing_cols:
+                        conn.execute(
+                            "UPDATE leads SET follow_up_status = status WHERE status IS NOT NULL AND status != ''"
+                        )
             finally:
                 conn.close()
         except sqlite3.Error as exc:
@@ -645,6 +776,25 @@ class SQLiteLeadStorage:
             raise LeadStorageError("Unable to read lead from storage.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only the sales follow-up status without altering AI score fields."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -666,6 +816,25 @@ class SQLiteLeadStorage:
         except sqlite3.Error as exc:
             raise LeadStorageError("Unable to update follow-up status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
 
     def update_ai_score_state(
         self,
@@ -710,6 +879,25 @@ class SQLiteLeadStorage:
             raise LeadStorageError("Unable to update AI score status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only the sales follow-up status without altering AI score fields."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -731,6 +919,25 @@ class SQLiteLeadStorage:
         except sqlite3.Error as exc:
             raise LeadStorageError("Unable to update follow-up status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
 
     def update_notification_state(
         self,
@@ -764,6 +971,25 @@ class SQLiteLeadStorage:
             raise LeadStorageError("Unable to update notification status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only the sales follow-up status without altering AI score fields."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -785,6 +1011,25 @@ class SQLiteLeadStorage:
         except sqlite3.Error as exc:
             raise LeadStorageError("Unable to update follow-up status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
 
     def update_ai_score_state(
         self,
@@ -829,6 +1074,25 @@ class SQLiteLeadStorage:
             raise LeadStorageError("Unable to update AI score status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
 
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
+
     def update_followup_status(self, lead_id: str, status: str) -> LeadRecord | None:
         """Update only the sales follow-up status without altering AI score fields."""
         if status not in FOLLOWUP_STATUS_OPTIONS:
@@ -850,6 +1114,25 @@ class SQLiteLeadStorage:
         except sqlite3.Error as exc:
             raise LeadStorageError("Unable to update follow-up status.") from exc
         return LeadRecord.from_row(dict(row)) if row else None
+
+    def delete_lead(self, lead_id: str) -> bool:
+        """Permanently delete a single lead by ID. Returns True if a row was deleted."""
+        clean_id = str(lead_id).strip()
+        if not clean_id:
+            return False
+        try:
+            self.ensure_schema()
+            conn = self._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM leads WHERE id = ?", (clean_id,)
+                    )
+                    return cursor.rowcount > 0
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise LeadStorageError("Unable to delete lead.") from exc
 
 
 def build_lead_storage(config: Mapping[str, object]):

@@ -182,6 +182,9 @@ class GeminiAIScoringTestCase(unittest.TestCase):
             "AIza-test-secret-123",
         )
         user_content = captured_requests[0]["body"]["contents"][0]["parts"][0]["text"]
+        system_text = captured_requests[0]["body"]["systemInstruction"]["parts"][0]["text"]
+        self.assertIn("Never classify a lead as Hot based only on high revenue", system_text)
+        self.assertIn("Never classify a lead as Cold based only on low revenue", system_text)
         self.assertIn("Meridian Cloud", user_content)
         self.assertNotIn("Priya Nair", user_content)
         self.assertNotIn("priya@meridiancloud.io", user_content)

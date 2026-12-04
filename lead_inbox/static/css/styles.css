@@ -389,6 +389,22 @@ body {
   border-color: #94a3b8;
 }
 
+.btn-danger {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.btn-danger:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .btn-icon {
   width: 16px;
   height: 16px;
@@ -947,6 +963,66 @@ body {
 
 .followup-save-state--error {
   color: var(--error-text);
+}
+
+/* Compact Lead Row & Expandable Details Panel */
+.lead-card--compact {
+  padding: 14px 18px;
+  gap: 0;
+}
+
+.lead-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lead-compact-row__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.lead-compact-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.details-toggle-btn,
+.delete-lead-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  flex-shrink: 0;
+}
+
+.lead-details-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .details-toggle-btn,
+  .delete-lead-btn {
+    min-height: 44px;
+  }
 }
 
 .lead-ai-text {

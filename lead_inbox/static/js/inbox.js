@@ -12,6 +12,7 @@
   const searchInput = document.getElementById("inbox-search");
   const statusFilter = document.getElementById("filter-status");
   const scoreFilter = document.getElementById("filter-score");
+  const sortSelect = document.getElementById("sort-leads");
   const clearFiltersBtn = document.getElementById("clear-filters-btn");
   const filterEmptyState = document.getElementById("leads-filter-empty");
   const resetFiltersEmptyBtn = document.getElementById("reset-filters-empty-btn");
@@ -23,6 +24,8 @@
     "Not Relevant",
   ];
   let allLeads = [];
+  let lastLeadsSignature = "";
+  const expandedLeadIds = new Set();
 
   if (!root || !leadsList) {
     return;
@@ -140,27 +143,20 @@
   }
 
   function buildLeadCard(lead, isNewArrival) {
+    const isExpanded = expandedLeadIds.has(lead.id);
     const card = createEl(
       "article",
-      "lead-card" + (isNewArrival ? " lead-card--arrived" : "")
+      "lead-card lead-card--compact" + (isNewArrival ? " lead-card--arrived" : "")
     );
     card.setAttribute("data-lead-id", lead.id);
 
-    const header = createEl("div", "lead-card__header");
-    const identity = createEl("div", "lead-card__identity");
-    const titleRow = createEl("div", "lead-card__title-row");
-    titleRow.appendChild(createEl("h2", "lead-card__name", lead.name));
-    titleRow.appendChild(createEl("span", "lead-card__ref", lead.reference));
-    identity.appendChild(titleRow);
-    identity.appendChild(createEl("p", "lead-card__company", lead.company));
-    header.appendChild(identity);
-
-    const badges = createEl("div", "lead-card__badges");
-    badges.appendChild(createEl("span", "status-pill status-pill--new", lead.status || "New"));
+    const compactRow = createEl("div", "lead-compact-row");
+    const compactMain = createEl("div", "lead-compact-row__main");
+    compactMain.appendChild(createEl("h2", "lead-card__name", lead.name));
 
     const aiStatus = lead.ai_status || (lead.ai_category ? "scored" : "pending");
     if (aiStatus === "scored" && lead.ai_category) {
-      badges.appendChild(
+      compactMain.appendChild(
         createEl(
           "span",
           "ai-pill ai-pill--" + String(lead.ai_category).toLowerCase(),
@@ -168,10 +164,64 @@
         )
       );
     } else if (aiStatus === "failed") {
-      badges.appendChild(createEl("span", "ai-pill ai-pill--failed", "AI failed"));
+      compactMain.appendChild(
+        createEl("span", "ai-pill ai-pill--failed", "Score unavailable")
+      );
     } else {
-      badges.appendChild(createEl("span", "ai-pill ai-pill--pending", "AI pending"));
+      compactMain.appendChild(
+        createEl("span", "ai-pill ai-pill--pending", "Scoring…")
+      );
     }
+    compactRow.appendChild(compactMain);
+
+    const compactActions = createEl("div", "lead-compact-row__actions");
+    const detailsBtn = createEl(
+      "button",
+      "btn btn-secondary btn-sm details-toggle-btn",
+      isExpanded ? "Hide details" : "Details"
+    );
+    detailsBtn.type = "button";
+    detailsBtn.setAttribute("data-lead-id", lead.id);
+    detailsBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+    detailsBtn.setAttribute("aria-controls", "details-" + lead.id);
+    detailsBtn.setAttribute(
+      "aria-label",
+      (isExpanded ? "Hide details for " : "Show details for ") + (lead.name || "lead")
+    );
+    compactActions.appendChild(detailsBtn);
+
+    const deleteBtn = createEl(
+      "button",
+      "btn btn-danger btn-sm delete-lead-btn",
+      "Delete"
+    );
+    deleteBtn.type = "button";
+    deleteBtn.setAttribute("data-delete-id", lead.id);
+    deleteBtn.setAttribute("data-lead-name", lead.name || "this lead");
+    deleteBtn.setAttribute("aria-label", "Delete " + (lead.name || "lead"));
+    compactActions.appendChild(deleteBtn);
+
+    compactRow.appendChild(compactActions);
+    card.appendChild(compactRow);
+
+    const detailsPanel = createEl(
+      "div",
+      "lead-details-panel" + (isExpanded ? "" : " is-hidden")
+    );
+    detailsPanel.id = "details-" + lead.id;
+    detailsPanel.hidden = !isExpanded;
+
+    const header = createEl("div", "lead-details-header");
+    const identity = createEl("div", "lead-card__identity");
+    const titleRow = createEl("div", "lead-card__title-row");
+    titleRow.appendChild(createEl("span", "lead-card__name", lead.name));
+    titleRow.appendChild(createEl("span", "lead-card__ref", lead.reference));
+    identity.appendChild(titleRow);
+    identity.appendChild(createEl("p", "lead-card__company", lead.company));
+    header.appendChild(identity);
+
+    const badges = createEl("div", "lead-card__badges");
+    badges.appendChild(createEl("span", "status-pill status-pill--new", lead.status || "New"));
 
     const notifyStatus = lead.notification_status || "pending";
     const notifyText =
@@ -194,7 +244,7 @@
     timeEl.dateTime = lead.created_at || "";
     badges.appendChild(timeEl);
     header.appendChild(badges);
-    card.appendChild(header);
+    detailsPanel.appendChild(header);
 
     const telHref = lead.tel_href || formatTelHref(lead.phone || "");
     const grid = createEl("dl", "lead-meta-grid");
@@ -204,12 +254,12 @@
     grid.appendChild(buildMetaItem("Phone", lead.phone || "Not provided", telHref));
     grid.appendChild(buildMetaItem("Industry", lead.industry));
     grid.appendChild(buildMetaItem("Monthly Revenue", lead.monthly_revenue));
-    card.appendChild(grid);
+    detailsPanel.appendChild(grid);
 
     const goals = createEl("div", "lead-goals");
     goals.appendChild(createEl("div", "lead-goals__label", "What are you looking to achieve?"));
     goals.appendChild(createEl("p", "lead-goals__body", lead.goals));
-    card.appendChild(goals);
+    detailsPanel.appendChild(goals);
 
     if (aiStatus === "scored" && lead.ai_explanation) {
       const aiBox = createEl("div", "lead-ai-box");
@@ -221,64 +271,8 @@
         )
       );
       aiBox.appendChild(createEl("p", "lead-ai-text", lead.ai_explanation));
-      card.appendChild(aiBox);
-    }
-
-    // Sales follow-up actions: Call button + separate follow-up status selector
-    const actionsRow = createEl("div", "lead-card__actions");
-    const phoneIconSvg =
-      '<svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z"/></svg>';
-    if (telHref) {
-      const callLink = createEl("a", "btn btn-primary btn-sm call-btn");
-      callLink.href = telHref;
-      callLink.setAttribute(
-        "aria-label",
-        "Call " + (lead.name || "lead") + " at " + (lead.phone || "")
-      );
-      callLink.innerHTML = phoneIconSvg;
-      callLink.appendChild(createEl("span", "", "Call"));
-      actionsRow.appendChild(callLink);
+      detailsPanel.appendChild(aiBox);
     } else {
-      const disabledCallBtn = createEl("button", "btn btn-primary btn-sm call-btn");
-      disabledCallBtn.type = "button";
-      disabledCallBtn.disabled = true;
-      disabledCallBtn.setAttribute("aria-disabled", "true");
-      disabledCallBtn.setAttribute(
-        "aria-label",
-        "Call unavailable: no valid phone number"
-      );
-      disabledCallBtn.title = "No valid phone number available";
-      disabledCallBtn.innerHTML = phoneIconSvg;
-      disabledCallBtn.appendChild(createEl("span", "", "Call unavailable"));
-      actionsRow.appendChild(disabledCallBtn);
-    }
-
-    const statusWrap = createEl("div", "lead-status-control");
-    const statusLabel = createEl("label", "lead-status-control__label", "Follow-up");
-    statusLabel.htmlFor = "status-" + lead.id;
-    statusWrap.appendChild(statusLabel);
-
-    const statusSelect = createEl(
-      "select",
-      "form-control form-select form-control--sm followup-status-select"
-    );
-    statusSelect.id = "status-" + lead.id;
-    statusSelect.setAttribute("data-lead-id", lead.id);
-    statusSelect.setAttribute("data-prev-status", lead.status || "New");
-    statusSelect.setAttribute("aria-label", "Follow-up status for " + (lead.name || "lead"));
-    FOLLOWUP_STATUSES.forEach(function (opt) {
-      const optionEl = document.createElement("option");
-      optionEl.value = opt;
-      optionEl.textContent = opt;
-      if ((lead.status || "New") === opt) {
-        optionEl.selected = true;
-      }
-      statusSelect.appendChild(optionEl);
-    });
-    statusWrap.appendChild(statusSelect);
-    statusWrap.appendChild(createEl("span", "followup-save-state", ""));
-    actionsRow.appendChild(statusWrap);
-    card.appendChild(actionsRow); else {
       const aiBox = createEl("div", "lead-ai-box lead-ai-box--action");
       aiBox.setAttribute("role", "status");
       const textWrap = createEl("div", "lead-ai-status-text");
@@ -303,7 +297,7 @@
       scoreBtn.type = "button";
       scoreBtn.setAttribute("data-score-id", lead.id);
       aiBox.appendChild(scoreBtn);
-      card.appendChild(aiBox);
+      detailsPanel.appendChild(aiBox);
     }
 
     // Sales follow-up actions: Call button + separate follow-up status selector
@@ -360,7 +354,8 @@
     statusWrap.appendChild(statusSelect);
     statusWrap.appendChild(createEl("span", "followup-save-state", ""));
     actionsRow.appendChild(statusWrap);
-    card.appendChild(actionsRow);
+
+    detailsPanel.appendChild(actionsRow);
 
     if (notifyStatus === "failed") {
       const alertBox = createEl("div", "lead-notify-alert");
@@ -385,9 +380,10 @@
       retryBtn.type = "button";
       retryBtn.setAttribute("data-retry-id", lead.id);
       alertBox.appendChild(retryBtn);
-      card.appendChild(alertBox);
+      detailsPanel.appendChild(alertBox);
     }
 
+    card.appendChild(detailsPanel);
     return card;
   }
 
@@ -395,15 +391,17 @@
     const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
     const statusVal = statusFilter ? statusFilter.value : "";
     const scoreVal = scoreFilter ? scoreFilter.value : "";
+    const sortVal = sortSelect ? sortSelect.value : "newest";
 
-    const hasFilters = Boolean(query || statusVal || scoreVal);
+    const hasFilters = Boolean(query || statusVal || scoreVal || (sortVal && sortVal !== "newest"));
     if (clearFiltersBtn) {
       clearFiltersBtn.classList.toggle("is-hidden", !hasFilters);
       clearFiltersBtn.hidden = !hasFilters;
     }
 
-    return leads.filter(function (lead) {
-      if (statusVal && (lead.status || "New") !== statusVal) {
+    const filtered = leads.filter(function (lead) {
+      const leadStatus = lead.follow_up_status || lead.status || "New";
+      if (statusVal && leadStatus !== statusVal) {
         return false;
       }
       if (scoreVal) {
@@ -433,6 +431,33 @@
       }
       return true;
     });
+
+    if (sortVal === "followup") {
+      const statusRank = {
+        New: 0,
+        Contacted: 1,
+        "Meeting Scheduled": 2,
+        "Not Relevant": 3,
+      };
+      return filtered.slice().sort(function (a, b) {
+        const ra = statusRank[a.follow_up_status || a.status || "New"] ?? 99;
+        const rb = statusRank[b.follow_up_status || b.status || "New"] ?? 99;
+        if (ra !== rb) return ra - rb;
+        return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+      });
+    }
+
+    if (sortVal === "score") {
+      const scoreRank = { Hot: 0, Warm: 1, Cold: 2 };
+      return filtered.slice().sort(function (a, b) {
+        const ra = scoreRank[a.ai_category] ?? 99;
+        const rb = scoreRank[b.ai_category] ?? 99;
+        if (ra !== rb) return ra - rb;
+        return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+      });
+    }
+
+    return filtered;
   }
 
   function renderLeads(leads) {
@@ -513,7 +538,21 @@
       }
 
       hideLiveBanner();
-      renderLeads(Array.isArray(data.leads) ? data.leads : []);
+      const incomingLeads = Array.isArray(data.leads) ? data.leads : [];
+      const nextSignature = JSON.stringify(incomingLeads);
+      const activeEl = document.activeElement;
+      const isEditingStatus =
+        !manual &&
+        activeEl &&
+        activeEl.classList &&
+        activeEl.classList.contains("followup-status-select");
+
+      if (!isEditingStatus && (manual || nextSignature !== lastLeadsSignature)) {
+        lastLeadsSignature = nextSignature;
+        renderLeads(incomingLeads);
+      } else {
+        allLeads = incomingLeads;
+      }
       if (liveStatusText) {
         liveStatusText.textContent = "Live";
       }
@@ -732,6 +771,15 @@
     if (searchInput) searchInput.value = "";
     if (statusFilter) statusFilter.value = "";
     if (scoreFilter) scoreFilter.value = "";
+    if (sortSelect) sortSelect.value = "newest";
+    if (allLeads.length > 0) {
+      renderLeads(allLeads);
+    } else {
+      fetchLeads(false);
+    }
+  }
+
+  function applyFiltersOrFetch() {
     if (allLeads.length > 0) {
       renderLeads(allLeads);
     } else {
@@ -740,19 +788,16 @@
   }
 
   if (searchInput) {
-    searchInput.addEventListener("input", function () {
-      if (allLeads.length > 0) renderLeads(allLeads);
-    });
+    searchInput.addEventListener("input", applyFiltersOrFetch);
   }
   if (statusFilter) {
-    statusFilter.addEventListener("change", function () {
-      if (allLeads.length > 0) renderLeads(allLeads);
-    });
+    statusFilter.addEventListener("change", applyFiltersOrFetch);
   }
   if (scoreFilter) {
-    scoreFilter.addEventListener("change", function () {
-      if (allLeads.length > 0) renderLeads(allLeads);
-    });
+    scoreFilter.addEventListener("change", applyFiltersOrFetch);
+  }
+  if (sortSelect) {
+    sortSelect.addEventListener("change", applyFiltersOrFetch);
   }
   if (clearFiltersBtn) {
     clearFiltersBtn.addEventListener("click", clearFilters);
@@ -772,6 +817,68 @@
     }
   });
 
+  async function deleteLead(leadId, leadName, btn) {
+    if (btn.disabled) {
+      return;
+    }
+    const confirmed = window.confirm(
+      'Permanently delete "' +
+        leadName +
+        '"? This action is permanent and cannot be undone.'
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+
+    try {
+      const response = await fetch(
+        "/api/inbox/leads/" + encodeURIComponent(leadId),
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
+          credentials: "same-origin",
+        }
+      );
+
+      if (response.status === 401) {
+        window.location.assign("/");
+        return;
+      }
+
+      const data = await response.json();
+      if (data.csrfToken) {
+        csrfToken = data.csrfToken;
+      }
+
+      if (!response.ok || !data.ok) {
+        btn.disabled = false;
+        btn.textContent = "Delete";
+        showLiveBanner(
+          "error",
+          data.message || "Unable to delete this lead. Please try again."
+        );
+        return;
+      }
+
+      expandedLeadIds.delete(leadId);
+      showLiveBanner("success", data.message || "Lead permanently deleted.");
+      await fetchLeads(false);
+    } catch (_) {
+      btn.disabled = false;
+      btn.textContent = "Delete";
+      showLiveBanner(
+        "error",
+        "Network error while deleting lead. Please try again."
+      );
+    }
+  }
+
   function startPolling() {
     if (pollTimer) {
       window.clearInterval(pollTimer);
@@ -790,6 +897,26 @@
   }
 
   leadsList.addEventListener("click", function (event) {
+    const detailsBtn = event.target.closest(".details-toggle-btn");
+    if (detailsBtn) {
+      const leadId = detailsBtn.getAttribute("data-lead-id");
+      const panel = leadId ? document.getElementById("details-" + leadId) : null;
+      if (leadId && panel) {
+        const willExpand =
+          panel.hidden || panel.classList.contains("is-hidden");
+        if (willExpand) {
+          expandedLeadIds.add(leadId);
+        } else {
+          expandedLeadIds.delete(leadId);
+        }
+        panel.hidden = !willExpand;
+        panel.classList.toggle("is-hidden", !willExpand);
+        detailsBtn.setAttribute("aria-expanded", willExpand ? "true" : "false");
+        detailsBtn.textContent = willExpand ? "Hide details" : "Details";
+      }
+      return;
+    }
+
     const retryBtn = event.target.closest(".retry-notify-btn");
     if (retryBtn) {
       const leadId = retryBtn.getAttribute("data-retry-id");
@@ -816,6 +943,16 @@
       if (leadId && targetStatus && selectEl) {
         selectEl.value = targetStatus;
         updateFollowupStatus(leadId, targetStatus, selectEl);
+      }
+      return;
+    }
+
+    const deleteBtn = event.target.closest(".delete-lead-btn");
+    if (deleteBtn) {
+      const leadId = deleteBtn.getAttribute("data-delete-id");
+      const leadName = deleteBtn.getAttribute("data-lead-name") || "this lead";
+      if (leadId) {
+        deleteLead(leadId, leadName, deleteBtn);
       }
     }
   });

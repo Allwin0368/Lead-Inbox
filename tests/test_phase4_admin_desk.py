@@ -140,11 +140,15 @@ class Phase4AdminDeskTestCase(unittest.TestCase):
                 "High monthly revenue and immediate rollout timeline indicate strong fit.",
             )
 
-        # Inbox page renders search, filters, sanitized tel: Call button, and follow-up options
+        # Inbox page renders compact row with Details button and hidden details panel
         inbox_html = self.client.get("/inbox").get_data(as_text=True)
         self.assertIn('id="inbox-search"', inbox_html)
         self.assertIn('id="filter-status"', inbox_html)
         self.assertIn('id="filter-score"', inbox_html)
+        self.assertIn('class="btn btn-secondary btn-sm details-toggle-btn"', inbox_html)
+        self.assertIn('aria-expanded="false"', inbox_html)
+        self.assertIn(f'id="details-{lead_id}"', inbox_html)
+        self.assertIn('class="lead-details-panel is-hidden"', inbox_html)
         self.assertIn('href="tel:+13125550190"', inbox_html)
         self.assertIn("Meeting Scheduled", inbox_html)
         self.assertIn("Not Relevant", inbox_html)
@@ -156,6 +160,59 @@ class Phase4AdminDeskTestCase(unittest.TestCase):
         self.assertIsNone(format_tel_href(""))
         self.assertIsNone(format_tel_href("123"))
         self.assertIsNone(format_tel_href("abc"))
+
+    def test_delete_lead_requires_auth_and_persists_after_refresh(self) -> None:
+        apply_csrf = self._extract_csrf(
+            self.client.get("/apply").get_data(as_text=True)
+        )
+        with patch(
+            "lead_inbox.scoring.urlopen",
+            return_value=_MockGeminiResponse(
+                "Warm",
+                "Clear company context with exploratory goals.",
+            ),
+        ):
+            create_res = self.client.post(
+                "/api/leads",
+                headers={"X-CSRF-Token": apply_csrf},
+                json={
+                    "name": "Delete Target",
+                    "phone": "+1 415 555 0177",
+                    "email": "target@example.com",
+                    "company": "Target Co",
+                    "industry": "Other",
+                    "monthly_revenue": "$10k - $50k",
+                    "goals": "Evaluate CRM options.",
+                },
+            )
+        self.assertEqual(create_res.status_code, 201)
+        lead_id = create_res.get_json()["lead"]["id"]
+
+        # Unauthenticated delete must be rejected
+        unauth = self.client.delete(f"/api/inbox/leads/{lead_id}")
+        self.assertEqual(unauth.status_code, 401)
+
+        inbox_csrf = self._unlock()
+        inbox_html = self.client.get("/inbox").get_data(as_text=True)
+        self.assertIn(f'data-delete-id="{lead_id}"', inbox_html)
+
+        # Confirmed delete removes lead permanently
+        del_res = self.client.delete(
+            f"/api/inbox/leads/{lead_id}",
+            headers={"X-CSRF-Token": inbox_csrf},
+        )
+        self.assertEqual(del_res.status_code, 200)
+        self.assertTrue(del_res.get_json()["ok"])
+
+        # Subsequent delete returns 404 and /inbox no longer contains the lead
+        repeat_del = self.client.delete(
+            f"/api/inbox/leads/{lead_id}",
+            headers={"X-CSRF-Token": inbox_csrf},
+        )
+        self.assertEqual(repeat_del.status_code, 404)
+
+        refreshed_html = self.client.get("/inbox").get_data(as_text=True)
+        self.assertNotIn("Delete Target", refreshed_html)
 
 
 if __name__ == "__main__":

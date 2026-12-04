@@ -613,6 +613,79 @@ def api_update_followup_status(lead_id: str):
     )
 
 
+@main_bp.delete("/api/inbox/leads/<lead_id>")
+@require_inbox_api_session
+def api_delete_lead(lead_id: str):
+    """Protected endpoint to permanently delete a single lead by ID."""
+    payload = request.get_json(silent=True) or {}
+    csrf_token = request.headers.get("X-CSRF-Token") or payload.get("csrf_token")
+    if not validate_csrf_token(csrf_token):
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "code": "invalid_csrf",
+                    "message": "Your session expired. Refresh the page and try again.",
+                    "csrfToken": get_csrf_token(),
+                }
+            ),
+            403,
+        )
+
+    clean_id = lead_id.strip()
+    if not clean_id or len(clean_id) > 64:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "code": "invalid_id",
+                    "message": "Invalid lead ID.",
+                }
+            ),
+            400,
+        )
+
+    storage = current_app.extensions["lead_storage"]
+    try:
+        deleted = storage.delete_lead(clean_id)
+    except LeadStorageError:
+        current_app.logger.error("Failed to delete lead record %s", clean_id)
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "code": "storage_unavailable",
+                    "message": "Unable to delete this lead right now. Please try again.",
+                }
+            ),
+            503,
+        )
+
+    if not deleted:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "code": "not_found",
+                    "message": "Lead record not found.",
+                }
+            ),
+            404,
+        )
+
+    return (
+        jsonify(
+            {
+                "ok": True,
+                "code": "lead_deleted",
+                "id": clean_id,
+                "message": "Lead permanently deleted.",
+            }
+        ),
+        200,
+    )
+
+
 @main_bp.post("/logout")
 def logout_form():
     """Lock the inbox by clearing the HTTP-only session cookie."""

@@ -107,7 +107,7 @@
           <div>
             <label for="filter-status" class="sr-only">Filter by follow-up status</label>
             <select id="filter-status" class="form-control form-select form-control--sm">
-              <option value="">All statuses</option>
+              <option value="">All follow-up statuses</option>
               {% for status_opt in followup_statuses %}
               <option value="{{ status_opt }}">{{ status_opt }}</option>
               {% endfor %}
@@ -121,6 +121,14 @@
               <option value="Warm">Warm</option>
               <option value="Cold">Cold</option>
               <option value="incomplete">Pending / Failed</option>
+            </select>
+          </div>
+          <div>
+            <label for="sort-leads" class="sr-only">Sort leads</label>
+            <select id="sort-leads" class="form-control form-select form-control--sm">
+              <option value="newest">Sort: Newest first</option>
+              <option value="followup">Sort: Follow-up status</option>
+              <option value="score">Sort: AI score (Hot first)</option>
             </select>
           </div>
           <button
@@ -179,163 +187,197 @@
         aria-live="polite"
       >
         {% for lead in leads %}
-        <article class="lead-card" data-lead-id="{{ lead.id }}">
-          <div class="lead-card__header">
-            <div class="lead-card__identity">
-              <div class="lead-card__title-row">
-                <h2 class="lead-card__name">{{ lead.name }}</h2>
-                <span class="lead-card__ref">{{ lead.reference }}</span>
-              </div>
-              <p class="lead-card__company">{{ lead.company }}</p>
-            </div>
-
-            <div class="lead-card__badges">
-              <span class="status-pill status-pill--new">{{ lead.status }}</span>
+        <article class="lead-card lead-card--compact" data-lead-id="{{ lead.id }}">
+          <div class="lead-compact-row">
+            <div class="lead-compact-row__main">
+              <h2 class="lead-card__name">{{ lead.name }}</h2>
               {% if lead.ai_status == 'scored' and lead.ai_category %}
                 <span class="ai-pill ai-pill--{{ lead.ai_category|lower }}">
                   {{ lead.ai_category }}
                 </span>
               {% elif lead.ai_status == 'failed' %}
-                <span class="ai-pill ai-pill--failed">AI failed</span>
+                <span class="ai-pill ai-pill--failed">Score unavailable</span>
               {% else %}
-                <span class="ai-pill ai-pill--pending">AI pending</span>
+                <span class="ai-pill ai-pill--pending">Scoring…</span>
               {% endif %}
-              {% if lead.notification_status == 'sent' %}
-                <span class="notify-pill notify-pill--sent">Email sent</span>
-              {% elif lead.notification_status == 'failed' %}
-                <span class="notify-pill notify-pill--failed">Email failed</span>
-              {% else %}
-                <span class="notify-pill notify-pill--pending">Email pending</span>
-              {% endif %}
-              <time class="lead-card__time" datetime="{{ lead.created_at }}">
-                {{ lead.created_at[:19].replace('T', ' ') }} UTC
-              </time>
+            </div>
+
+            <div class="lead-compact-row__actions">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm details-toggle-btn"
+                data-lead-id="{{ lead.id }}"
+                aria-expanded="false"
+                aria-controls="details-{{ lead.id }}"
+                aria-label="Show details for {{ lead.name }}"
+              >
+                Details
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm delete-lead-btn"
+                data-delete-id="{{ lead.id }}"
+                data-lead-name="{{ lead.name }}"
+                aria-label="Delete {{ lead.name }}"
+              >
+                Delete
+              </button>
             </div>
           </div>
 
-          <dl class="lead-meta-grid">
-            <div class="lead-meta-item">
-              <dt>Email</dt>
-              <dd><a href="mailto:{{ lead.email }}">{{ lead.email }}</a></dd>
-            </div>
-            <div class="lead-meta-item">
-              <dt>Phone</dt>
-              <dd>
-                {% if lead.tel_href %}
-                  <a href="{{ lead.tel_href }}">{{ lead.phone }}</a>
+          <div
+            id="details-{{ lead.id }}"
+            class="lead-details-panel is-hidden"
+            hidden
+          >
+            <div class="lead-details-header">
+              <div class="lead-card__identity">
+                <div class="lead-card__title-row">
+                  <span class="lead-card__name">{{ lead.name }}</span>
+                  <span class="lead-card__ref">{{ lead.reference }}</span>
+                </div>
+                <p class="lead-card__company">{{ lead.company }}</p>
+              </div>
+
+              <div class="lead-card__badges">
+                <span class="status-pill status-pill--new">{{ lead.status }}</span>
+                {% if lead.notification_status == 'sent' %}
+                  <span class="notify-pill notify-pill--sent">Email sent</span>
+                {% elif lead.notification_status == 'failed' %}
+                  <span class="notify-pill notify-pill--failed">Email failed</span>
                 {% else %}
-                  <span>{{ lead.phone or 'Not provided' }}</span>
+                  <span class="notify-pill notify-pill--pending">Email pending</span>
                 {% endif %}
-              </dd>
+                <time class="lead-card__time" datetime="{{ lead.created_at }}">
+                  {{ lead.created_at[:19].replace('T', ' ') }} UTC
+                </time>
+              </div>
             </div>
-            <div class="lead-meta-item">
-              <dt>Industry</dt>
-              <dd>{{ lead.industry }}</dd>
-            </div>
-            <div class="lead-meta-item">
-              <dt>Monthly Revenue</dt>
-              <dd>{{ lead.monthly_revenue }}</dd>
-            </div>
-          </dl>
 
-          <div class="lead-goals">
-            <div class="lead-goals__label">What are you looking to achieve?</div>
-            <p class="lead-goals__body">{{ lead.goals }}</p>
-          </div>
+            <dl class="lead-meta-grid">
+              <div class="lead-meta-item">
+                <dt>Email</dt>
+                <dd><a href="mailto:{{ lead.email }}">{{ lead.email }}</a></dd>
+              </div>
+              <div class="lead-meta-item">
+                <dt>Phone</dt>
+                <dd>
+                  {% if lead.tel_href %}
+                    <a href="{{ lead.tel_href }}">{{ lead.phone }}</a>
+                  {% else %}
+                    <span>{{ lead.phone or 'Not provided' }}</span>
+                  {% endif %}
+                </dd>
+              </div>
+              <div class="lead-meta-item">
+                <dt>Industry</dt>
+                <dd>{{ lead.industry }}</dd>
+              </div>
+              <div class="lead-meta-item">
+                <dt>Monthly Revenue</dt>
+                <dd>{{ lead.monthly_revenue }}</dd>
+              </div>
+            </dl>
 
-          {% if lead.ai_status == 'scored' and lead.ai_explanation %}
-          <div class="lead-ai-box">
-            <span class="ai-pill ai-pill--{{ (lead.ai_category or 'warm')|lower }}">
-              {{ lead.ai_category }}
-            </span>
-            <p class="lead-ai-text">{{ lead.ai_explanation }}</p>
-          </div>
-          {% else %}
-          <div class="lead-ai-box lead-ai-box--action" role="status">
-            <div class="lead-ai-status-text">
-              {% if lead.ai_status == 'failed' %}
-                <strong>AI scoring failed:</strong>
-                <span>{{ lead.ai_error or 'Unable to score this lead right now.' }}</span>
-              {% else %}
-                <strong>AI scoring pending:</strong>
-                <span>Run scoring to classify this lead as Hot, Warm, or Cold.</span>
-              {% endif %}
+            <div class="lead-goals">
+              <div class="lead-goals__label">What are you looking to achieve?</div>
+              <p class="lead-goals__body">{{ lead.goals }}</p>
             </div>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm retry-score-btn"
-              data-score-id="{{ lead.id }}"
-            >
-              {{ 'Retry scoring' if lead.ai_status == 'failed' else 'Score now' }}
-            </button>
-          </div>
-          {% endif %}
 
-          <div class="lead-card__actions">
-            {% if lead.tel_href %}
-            <a
-              href="{{ lead.tel_href }}"
-              class="btn btn-primary btn-sm call-btn"
-              aria-label="Call {{ lead.name }} at {{ lead.phone }}"
-            >
-              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
-              </svg>
-              <span>Call</span>
-            </a>
+            {% if lead.ai_status == 'scored' and lead.ai_explanation %}
+            <div class="lead-ai-box">
+              <span class="ai-pill ai-pill--{{ (lead.ai_category or 'warm')|lower }}">
+                {{ lead.ai_category }}
+              </span>
+              <p class="lead-ai-text">{{ lead.ai_explanation }}</p>
+            </div>
             {% else %}
-            <button
-              type="button"
-              class="btn btn-primary btn-sm call-btn"
-              disabled
-              aria-disabled="true"
-              aria-label="Call unavailable: no valid phone number"
-              title="No valid phone number available"
-            >
-              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
-              </svg>
-              <span>Call unavailable</span>
-            </button>
+            <div class="lead-ai-box lead-ai-box--action" role="status">
+              <div class="lead-ai-status-text">
+                {% if lead.ai_status == 'failed' %}
+                  <strong>Score unavailable:</strong>
+                  <span>{{ lead.ai_error or 'Unable to score this lead right now.' }}</span>
+                {% else %}
+                  <strong>Scoring…:</strong>
+                  <span>AI evaluation is pending for this lead.</span>
+                {% endif %}
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm retry-score-btn"
+                data-score-id="{{ lead.id }}"
+              >
+                {{ 'Retry scoring' if lead.ai_status == 'failed' else 'Score now' }}
+              </button>
+            </div>
             {% endif %}
 
-            <div class="lead-status-control">
-              <label for="status-{{ lead.id }}" class="lead-status-control__label">
-                Follow-up
-              </label>
-              <select
-                id="status-{{ lead.id }}"
-                class="form-control form-select form-control--sm followup-status-select"
-                data-lead-id="{{ lead.id }}"
-                data-prev-status="{{ lead.status }}"
-                aria-label="Follow-up status for {{ lead.name }}"
+            <div class="lead-card__actions">
+              {% if lead.tel_href %}
+              <a
+                href="{{ lead.tel_href }}"
+                class="btn btn-primary btn-sm call-btn"
+                aria-label="Call {{ lead.name }} at {{ lead.phone }}"
               >
-                {% for status_opt in followup_statuses %}
-                <option
-                  value="{{ status_opt }}"
-                  {% if lead.status == status_opt %}selected{% endif %}
-                >{{ status_opt }}</option>
-                {% endfor %}
-              </select>
-              <span class="followup-save-state" aria-live="polite"></span>
-            </div>
-          </div>
+                <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
+                </svg>
+                <span>Call</span>
+              </a>
+              {% else %}
+              <button
+                type="button"
+                class="btn btn-primary btn-sm call-btn"
+                disabled
+                aria-disabled="true"
+                aria-label="Call unavailable: no valid phone number"
+                title="No valid phone number available"
+              >
+                <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
+                </svg>
+                <span>Call unavailable</span>
+              </button>
+              {% endif %}
 
-          {% if lead.notification_status == 'failed' %}
-          <div class="lead-notify-alert" role="status">
-            <div class="lead-notify-alert__text">
-              <strong>Notification failed:</strong>
-              <span>{{ lead.notification_error or 'Unable to deliver email alert.' }}</span>
+              <div class="lead-status-control">
+                <label for="status-{{ lead.id }}" class="lead-status-control__label">
+                  Follow-up
+                </label>
+                <select
+                  id="status-{{ lead.id }}"
+                  class="form-control form-select form-control--sm followup-status-select"
+                  data-lead-id="{{ lead.id }}"
+                  data-prev-status="{{ lead.status }}"
+                  aria-label="Follow-up status for {{ lead.name }}"
+                >
+                  {% for status_opt in followup_statuses %}
+                  <option
+                    value="{{ status_opt }}"
+                    {% if lead.status == status_opt %}selected{% endif %}
+                  >{{ status_opt }}</option>
+                  {% endfor %}
+                </select>
+                <span class="followup-save-state" aria-live="polite"></span>
+              </div>
             </div>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm retry-notify-btn"
-              data-retry-id="{{ lead.id }}"
-            >
-              Retry email
-            </button>
+
+            {% if lead.notification_status == 'failed' %}
+            <div class="lead-notify-alert" role="status">
+              <div class="lead-notify-alert__text">
+                <strong>Notification failed:</strong>
+                <span>{{ lead.notification_error or 'Unable to deliver email alert.' }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm retry-notify-btn"
+                data-retry-id="{{ lead.id }}"
+              >
+                Retry email
+              </button>
+            </div>
+            {% endif %}
           </div>
-          {% endif %}
         </article>
         {% endfor %}
       </section>
@@ -345,5 +387,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('static', filename='js/inbox.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/inbox.js', v='20261204g') }}"></script>
 {% endblock %}

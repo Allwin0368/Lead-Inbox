@@ -99,7 +99,7 @@ def build_config(base_dir: Path, overrides: dict | None = None) -> dict:
         "MAIL_SMTP_HOST": os.environ.get("MAIL_SMTP_HOST", "smtp.gmail.com").strip(),
         "MAIL_SMTP_PORT": int(os.environ.get("MAIL_SMTP_PORT", "587")),
         "EMAIL_FROM": os.environ.get("EMAIL_FROM", "allwinedward4@gmail.com").strip(),
-        "EMAIL_TO": os.environ.get("EMAIL_TO", "alvylatvia@gmail.com").strip(),
+        "EMAIL_TO": os.environ.get("EMAIL_TO", "allwinedward4@gmail.com").strip(),
         "GEMINI_API_KEY": os.environ.get("GEMINI_API_KEY", "").strip(),
         "GEMINI_MODEL": (
             os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()

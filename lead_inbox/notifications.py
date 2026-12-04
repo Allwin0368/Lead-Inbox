@@ -60,12 +60,20 @@ class ResendEmailNotifier:
         self, lead: LeadRecord, inbox_url: str
     ) -> tuple[str, str, str]:
         subject = f"New Lead: {lead.name} ({lead.company})"
+        ai_summary = (
+            f"{lead.ai_category} — {lead.ai_explanation}"
+            if lead.ai_status == "scored" and lead.ai_category
+            else f"{lead.ai_status.capitalize()}"
+        )
 
         text_body = "\n".join(
             [
                 "A new business lead has been submitted to Lead Inbox.",
                 "",
                 f"Reference: {lead.reference}",
+                f"Submitted At: {lead.created_at}",
+                f"Follow-up Status: {lead.status}",
+                f"AI Score: {ai_summary}",
                 f"Name: {lead.name}",
                 f"Company: {lead.company}",
                 f"Phone Number: {lead.phone}",
@@ -86,7 +94,7 @@ class ResendEmailNotifier:
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.5; max-width: 600px; margin: 0 auto; padding: 24px;">
           <h2 style="margin: 0 0 8px; color: #0f2942; font-size: 20px;">New Lead Received</h2>
           <p style="margin: 0 0 20px; color: #475569; font-size: 14px;">
-            Reference <strong>{esc(lead.reference)}</strong> · Status: <strong>{esc(lead.status)}</strong>
+            Reference <strong>{esc(lead.reference)}</strong> · Follow-up: <strong>{esc(lead.status)}</strong> · Submitted: <strong>{esc(lead.created_at)}</strong>
           </p>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
             <tr><td style="padding: 8px 0; color: #64748b; width: 150px;">Name</td><td style="padding: 8px 0; font-weight: 600;">{esc(lead.name)}</td></tr>
@@ -95,6 +103,7 @@ class ResendEmailNotifier:
             <tr><td style="padding: 8px 0; color: #64748b;">Email Address</td><td style="padding: 8px 0;"><a href="mailto:{esc(lead.email)}" style="color: #0f2942;">{esc(lead.email)}</a></td></tr>
             <tr><td style="padding: 8px 0; color: #64748b;">Industry</td><td style="padding: 8px 0;">{esc(lead.industry)}</td></tr>
             <tr><td style="padding: 8px 0; color: #64748b;">Monthly Revenue</td><td style="padding: 8px 0;">{esc(lead.monthly_revenue)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b;">AI Score</td><td style="padding: 8px 0;">{esc(ai_summary)}</td></tr>
           </table>
           <div style="background: #f8fafc; border: 1px solid #dbe2ea; border-radius: 8px; padding: 14px; margin-bottom: 22px;">
             <div style="font-size: 12px; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;">
@@ -113,7 +122,7 @@ class ResendEmailNotifier:
     def send_new_lead_notification(
         self, lead: LeadRecord, inbox_url: str
     ) -> NotificationResult:
-        """Send a notification email via Resend. Never raises on delivery failure."""
+        """Send full lead details to the sales team and a thank-you reply to the client."""
         if not self.is_configured():
             return NotificationResult(
                 ok=False,
@@ -123,62 +132,50 @@ class ResendEmailNotifier:
                 ),
             )
 
+        use_smtp = self._has_smtp() and not self.api_key
+        sender = self._send_via_smtp if use_smtp else self._send_via_resend
+
         subject, text_body, html_body = self._build_email_bodies(lead, inbox_url)
         team_recipients = [
             addr.strip() for addr in self.email_to.split(",") if addr.strip()
         ]
-        reply_subject, reply_text, reply_html = self._build_prospect_reply_bodies(lead)
-
-        if self._has_smtp() and not self.api_key:
-            team_res = self._send_via_smtp(
-                recipients=team_recipients,
-                reply_to=lead.email,
-                subject=subject,
-                text_body=text_body,
-                html_body=html_body,
-            )
-            if not team_res.ok:
-                return team_res
-            if lead.email:
-                reply_res = self._send_via_smtp(
-                    recipients=[lead.email],
-                    reply_to=self.email_from or self.mail_username,
-                    subject=reply_subject,
-                    text_body=reply_text,
-                    html_body=reply_html,
-                )
-                if not reply_res.ok:
-                    return reply_res
-            return team_res
-
-        team_res = self._send_via_resend(
+        team_result = sender(
             recipients=team_recipients,
             reply_to=lead.email,
             subject=subject,
             text_body=text_body,
             html_body=html_body,
         )
-        if not team_res.ok:
-            return team_res
-        if lead.email:
-            reply_res = self._send_via_resend(
-                recipients=[lead.email],
-                reply_to=self.email_from,
+        if not team_result.ok:
+            return team_result
+
+        prospect_email = lead.email.strip()
+        if prospect_email:
+            reply_subject, reply_text, reply_html = self._build_prospect_reply_bodies(lead)
+            reply_result = sender(
+                recipients=[prospect_email],
+                reply_to=team_recipients[0] if team_recipients else self.email_from,
                 subject=reply_subject,
                 text_body=reply_text,
                 html_body=reply_html,
             )
-            if not reply_res.ok:
-                return reply_res
-        return team_res
+            if not reply_result.ok:
+                return NotificationResult(
+                    ok=False,
+                    message_id=team_result.message_id,
+                    sent_at=team_result.sent_at,
+                    error=f"Team alert sent, but client thank-you email failed: {reply_result.error}",
+                )
+
+        return team_result
 
     def _build_prospect_reply_bodies(self, lead: LeadRecord) -> tuple[str, str, str]:
-        subject = f"Thank you for your query, {lead.name}"
+        subject = f"Thank you for submitting your query, {lead.name}"
         text_body = "\n".join(
             [
                 f"Hi {lead.name},",
                 "",
-                "Thanks for the query. Our sales team has received your inquiry and will contact you soon.",
+                "Thank you for submitting your query. Our sales team will connect with you soon.",
                 "",
                 f"Reference: {lead.reference}",
             ]
@@ -186,10 +183,10 @@ class ResendEmailNotifier:
         esc = html.escape
         html_body = f"""
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.5; max-width: 560px; margin: 0 auto; padding: 24px;">
-          <h2 style="margin: 0 0 12px; color: #0f2942; font-size: 20px;">Thank you for your query</h2>
+          <h2 style="margin: 0 0 12px; color: #0f2942; font-size: 20px;">Thank you for submitting your query</h2>
           <p style="margin: 0 0 12px; font-size: 15px;">Hi {esc(lead.name)},</p>
           <p style="margin: 0 0 16px; font-size: 15px; color: #334155;">
-            Thanks for the query. Our sales team will contact you soon.
+            Thank you for submitting your query. Our sales team will connect with you soon.
           </p>
           <p style="margin: 0; font-size: 13px; color: #64748b;">
             Reference: <strong>{esc(lead.reference)}</strong>

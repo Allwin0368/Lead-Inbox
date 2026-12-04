@@ -63,6 +63,7 @@ class Phase1IntegrationTestCase(unittest.TestCase):
                 "INBOX_PIN": "558899",
                 "LEAD_INBOX_DB_PATH": self.db_path,
                 "APP_BASE_URL": "https://lead-inbox.example.com",
+                "GEMINI_API_KEY": "",
             }
         )
         self.client = self.app.test_client()
@@ -208,7 +209,7 @@ class Phase1IntegrationTestCase(unittest.TestCase):
         notifier = ResendEmailNotifier(
             api_key="re_test_key",
             email_from="allwinedward4@gmail.com",
-            email_to="alvylatvia@gmail.com",
+            email_to="allwinedward4@gmail.com",
         )
         lead = LeadRecord.from_row(
             {
@@ -236,10 +237,10 @@ class Phase1IntegrationTestCase(unittest.TestCase):
         self.assertEqual(len(sent_payloads), 2)
         email = sent_payloads[0]
         self.assertEqual(email["from"], "allwinedward4@gmail.com")
-        self.assertEqual(email["to"], ["alvylatvia@gmail.com"])
+        self.assertEqual(email["to"], ["allwinedward4@gmail.com"])
         reply_email = sent_payloads[1]
         self.assertEqual(reply_email["to"], ["elena@apexindustrial.com"])
-        self.assertIn("Our sales team will contact you soon", reply_email["html"])
+        self.assertIn("Our sales team will connect with you soon", reply_email["html"])
         self.assertIn("Apex Industrial", email["text"])
         self.assertIn("+1 415 555 0142", email["text"])
         self.assertIn("elena@apexindustrial.com", email["text"])
