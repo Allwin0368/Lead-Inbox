@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% from "components/brand_mark.html" import brand_mark %}
+{% from "components/status_banner.html" import status_banner %}
+
+{% block title %}Inbox · Lead Inbox{% endblock %}
+{% block body_class %}page-inbox{% endblock %}
+
+{% block content %}
+<div
+  class="inbox-layout"
+  id="inbox-root"
+  data-api-leads-url="{{ api_leads_url }}"
+  data-csrf-token="{{ csrf_token }}"
+>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        {{ brand_mark(size="sm") }}
+        <span class="topbar-title">Lead Inbox</span>
+        <span class="session-pill">
+          <span class="session-pill__dot" aria-hidden="true"></span>
+          Unlocked
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <a href="{{ url_for('main.apply_page') }}" class="btn btn-secondary btn-sm">
+          Public form
+        </a>
+        <form method="post" action="{{ url_for('main.logout_form') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-secondary btn-sm">
+            <svg
+              class="btn-icon"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 2a4 4 0 0 0-4 4v2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm2.5 6V6a2.5 2.5 0 0 0-5 0v2h5Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>Lock inbox</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="inbox-main inbox-main--list">
+    <div class="inbox-container">
+      <section class="inbox-toolbar" aria-label="Inbox summary and refresh controls">
+        <div class="inbox-heading-group">
+          <h1 class="inbox-heading">Incoming Leads</h1>
+          <span id="lead-count-badge" class="count-pill">
+            {{ leads|length }} {{ 'lead' if leads|length == 1 else 'leads' }}
+          </span>
+        </div>
+
+        <div class="inbox-live-controls">
+          <span class="live-indicator" id="live-indicator">
+            <span class="live-indicator__dot" aria-hidden="true"></span>
+            <span id="live-status-text">Live</span>
+          </span>
+          <span id="last-updated-text" class="last-updated-text">
+            Newest first
+          </span>
+          <button
+            type="button"
+            id="refresh-leads-btn"
+            class="btn btn-secondary btn-sm"
+          >
+            Refresh
+          </button>
+        </div>
+      </section>
+
+      {% if storage_error %}
+        {{ status_banner(id="inbox-storage-banner", kind="warning", message=storage_error, hidden=False) }}
+      {% endif %}
+
+      {% if not email_configured %}
+        {{ status_banner(
+          id="inbox-email-banner",
+          kind="info",
+          message="Email alerts are inactive until RESEND_API_KEY, EMAIL_FROM, and EMAIL_TO are configured on the server.",
+          hidden=False
+        ) }}
+      {% endif %}
+
+      {{ status_banner(id="inbox-live-banner", kind="info", message="", hidden=True) }}
+
+      <section class="inbox-filters" aria-label="Search and filter leads">
+        <div class="inbox-filters__search">
+          <label for="inbox-search" class="sr-only">Search leads</label>
+          <input
+            id="inbox-search"
+            type="search"
+            class="form-control form-control--sm"
+            placeholder="Search name, company, email, phone, or goals…"
+            autocomplete="off"
+          />
+        </div>
+        <div class="inbox-filters__selects">
+          <div>
+            <label for="filter-status" class="sr-only">Filter by follow-up status</label>
+            <select id="filter-status" class="form-control form-select form-control--sm">
+              <option value="">All statuses</option>
+              {% for status_opt in followup_statuses %}
+              <option value="{{ status_opt }}">{{ status_opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="filter-score" class="sr-only">Filter by AI lead score</label>
+            <select id="filter-score" class="form-control form-select form-control--sm">
+              <option value="">All AI scores</option>
+              <option value="Hot">Hot</option>
+              <option value="Warm">Warm</option>
+              <option value="Cold">Cold</option>
+              <option value="incomplete">Pending / Failed</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            id="clear-filters-btn"
+            class="btn btn-secondary btn-sm is-hidden"
+            hidden
+          >
+            Clear
+          </button>
+        </div>
+      </section>
+
+      <div id="leads-filter-empty" class="inbox-empty-card is-hidden" hidden>
+        <h2 class="inbox-empty-title">No matching leads</h2>
+        <p class="inbox-empty-copy">
+          Try adjusting your search or clearing the status and AI score filters.
+        </p>
+        <div class="inbox-empty-actions">
+          <button type="button" id="reset-filters-empty-btn" class="btn btn-secondary">
+            Clear filters
+          </button>
+        </div>
+      </div>
+
+      <div id="leads-empty-state" class="inbox-empty-card{% if leads or storage_error %} is-hidden{% endif %}"{% if leads or storage_error %} hidden{% endif %}>
+        <div class="inbox-empty-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7Z" />
+            <path d="M4 14h4.3a1 1 0 0 1 .9.55l.4.8a1.5 1.5 0 0 0 1.34.83h2.12a1.5 1.5 0 0 0 1.34-.83l.4-.8a1 1 0 0 1 .9-.55H20" />
+          </svg>
+        </div>
+        <h2 class="inbox-empty-title">No leads yet</h2>
+        <p class="inbox-empty-copy">
+          New inquiries submitted on the public form will appear here
+          automatically, newest first.
+        </p>
+        <div class="inbox-empty-actions">
+          <a href="{{ url_for('main.apply_page') }}" class="btn btn-secondary">
+            Open public lead form (/apply)
+          </a>
+        </div>
+      </div>
+
+      <section
+        id="leads-list"
+        class="leads-list"
+        aria-label="Submitted leads"
+        aria-live="polite"
+      >
+        {% for lead in leads %}
+        <article class="lead-card" data-lead-id="{{ lead.id }}">
+          <div class="lead-card__header">
+            <div class="lead-card__identity">
+              <div class="lead-card__title-row">
+                <h2 class="lead-card__name">{{ lead.name }}</h2>
+                <span class="lead-card__ref">{{ lead.reference }}</span>
+              </div>
+              <p class="lead-card__company">{{ lead.company }}</p>
+            </div>
+
+            <div class="lead-card__badges">
+              <span class="status-pill status-pill--new">{{ lead.status }}</span>
+              {% if lead.ai_status == 'scored' and lead.ai_category %}
+                <span class="ai-pill ai-pill--{{ lead.ai_category|lower }}">
+                  {{ lead.ai_category }}
+                </span>
+              {% elif lead.ai_status == 'failed' %}
+                <span class="ai-pill ai-pill--failed">AI failed</span>
+              {% else %}
+                <span class="ai-pill ai-pill--pending">AI pending</span>
+              {% endif %}
+              {% if lead.notification_status == 'sent' %}
+                <span class="notify-pill notify-pill--sent">Email sent</span>
+              {% elif lead.notification_status == 'failed' %}
+                <span class="notify-pill notify-pill--failed">Email failed</span>
+              {% else %}
+                <span class="notify-pill notify-pill--pending">Email pending</span>
+              {% endif %}
+              <time class="lead-card__time" datetime="{{ lead.created_at }}">
+                {{ lead.created_at[:19].replace('T', ' ') }} UTC
+              </time>
+            </div>
+          </div>
+
+          <dl class="lead-meta-grid">
+            <div class="lead-meta-item">
+              <dt>Email</dt>
+              <dd><a href="mailto:{{ lead.email }}">{{ lead.email }}</a></dd>
+            </div>
+            <div class="lead-meta-item">
+              <dt>Phone</dt>
+              <dd>
+                {% if lead.tel_href %}
+                  <a href="{{ lead.tel_href }}">{{ lead.phone }}</a>
+                {% else %}
+                  <span>{{ lead.phone or 'Not provided' }}</span>
+                {% endif %}
+              </dd>
+            </div>
+            <div class="lead-meta-item">
+              <dt>Industry</dt>
+              <dd>{{ lead.industry }}</dd>
+            </div>
+            <div class="lead-meta-item">
+              <dt>Monthly Revenue</dt>
+              <dd>{{ lead.monthly_revenue }}</dd>
+            </div>
+          </dl>
+
+          <div class="lead-goals">
+            <div class="lead-goals__label">What are you looking to achieve?</div>
+            <p class="lead-goals__body">{{ lead.goals }}</p>
+          </div>
+
+          {% if lead.ai_status == 'scored' and lead.ai_explanation %}
+          <div class="lead-ai-box">
+            <span class="ai-pill ai-pill--{{ (lead.ai_category or 'warm')|lower }}">
+              {{ lead.ai_category }}
+            </span>
+            <p class="lead-ai-text">{{ lead.ai_explanation }}</p>
+          </div>
+          {% else %}
+          <div class="lead-ai-box lead-ai-box--action" role="status">
+            <div class="lead-ai-status-text">
+              {% if lead.ai_status == 'failed' %}
+                <strong>AI scoring failed:</strong>
+                <span>{{ lead.ai_error or 'Unable to score this lead right now.' }}</span>
+              {% else %}
+                <strong>AI scoring pending:</strong>
+                <span>Run scoring to classify this lead as Hot, Warm, or Cold.</span>
+              {% endif %}
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm retry-score-btn"
+              data-score-id="{{ lead.id }}"
+            >
+              {{ 'Retry scoring' if lead.ai_status == 'failed' else 'Score now' }}
+            </button>
+          </div>
+          {% endif %}
+
+          <div class="lead-card__actions">
+            {% if lead.tel_href %}
+            <a
+              href="{{ lead.tel_href }}"
+              class="btn btn-primary btn-sm call-btn"
+              aria-label="Call {{ lead.name }} at {{ lead.phone }}"
+            >
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
+              </svg>
+              <span>Call</span>
+            </a>
+            {% else %}
+            <button
+              type="button"
+              class="btn btn-primary btn-sm call-btn"
+              disabled
+              aria-disabled="true"
+              aria-label="Call unavailable: no valid phone number"
+              title="No valid phone number available"
+            >
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" />
+              </svg>
+              <span>Call unavailable</span>
+            </button>
+            {% endif %}
+
+            <div class="lead-status-control">
+              <label for="status-{{ lead.id }}" class="lead-status-control__label">
+                Follow-up
+              </label>
+              <select
+                id="status-{{ lead.id }}"
+                class="form-control form-select form-control--sm followup-status-select"
+                data-lead-id="{{ lead.id }}"
+                data-prev-status="{{ lead.status }}"
+                aria-label="Follow-up status for {{ lead.name }}"
+              >
+                {% for status_opt in followup_statuses %}
+                <option
+                  value="{{ status_opt }}"
+                  {% if lead.status == status_opt %}selected{% endif %}
+                >{{ status_opt }}</option>
+                {% endfor %}
+              </select>
+              <span class="followup-save-state" aria-live="polite"></span>
+            </div>
+          </div>
+
+          {% if lead.notification_status == 'failed' %}
+          <div class="lead-notify-alert" role="status">
+            <div class="lead-notify-alert__text">
+              <strong>Notification failed:</strong>
+              <span>{{ lead.notification_error or 'Unable to deliver email alert.' }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm retry-notify-btn"
+              data-retry-id="{{ lead.id }}"
+            >
+              Retry email
+            </button>
+          </div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/inbox.js') }}"></script>
+{% endblock %}

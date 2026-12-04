@@ -1,0 +1,232 @@
+{% from "components/status_banner.html" import status_banner %}
+
+{% macro lead_form(csrf_token, industries, revenue_ranges, values, errors, banner_kind=None, banner_message=None) -%}
+  {% if banner_message %}
+    {{ status_banner(
+      id="apply-feedback",
+      kind=banner_kind or "error",
+      message=banner_message,
+      hidden=False
+    ) }}
+  {% else %}
+    {{ status_banner(
+      id="apply-feedback",
+      kind="info",
+      message="",
+      hidden=True
+    ) }}
+  {% endif %}
+
+  <form
+    id="lead-apply-form"
+    class="lead-form"
+    method="post"
+    action="{{ url_for('main.apply_form') }}"
+    data-api-url="{{ url_for('main.api_create_lead') }}"
+    novalidate
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <p class="form-required-note">
+      <span class="required-mark" aria-hidden="true">*</span> Indicates a required field
+    </p>
+
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="lead-name" class="field-label">
+          Name <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <input
+          id="lead-name"
+          name="name"
+          class="form-control"
+          type="text"
+          autocomplete="name"
+          maxlength="120"
+          placeholder="Jordan Taylor"
+          value="{{ values.name }}"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('name') else 'false' }}"
+          aria-describedby="error-name"
+        />
+        <p
+          id="error-name"
+          class="field-error{% if not errors.get('name') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('name', '') }}</p>
+      </div>
+
+      <div class="field-group">
+        <label for="lead-phone" class="field-label">
+          Phone Number <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <input
+          id="lead-phone"
+          name="phone"
+          class="form-control"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          maxlength="32"
+          placeholder="+1 555 234 5678"
+          value="{{ values.phone }}"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('phone') else 'false' }}"
+          aria-describedby="error-phone"
+        />
+        <p
+          id="error-phone"
+          class="field-error{% if not errors.get('phone') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('phone', '') }}</p>
+      </div>
+
+      <div class="field-group">
+        <label for="lead-email" class="field-label">
+          Email Address <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <input
+          id="lead-email"
+          name="email"
+          class="form-control"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          maxlength="254"
+          placeholder="jordan@company.com"
+          value="{{ values.email }}"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('email') else 'false' }}"
+          aria-describedby="error-email"
+        />
+        <p
+          id="error-email"
+          class="field-error{% if not errors.get('email') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('email', '') }}</p>
+      </div>
+
+      <div class="field-group">
+        <label for="lead-company" class="field-label">
+          Company Name <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <input
+          id="lead-company"
+          name="company"
+          class="form-control"
+          type="text"
+          autocomplete="organization"
+          maxlength="150"
+          placeholder="Northstar Logistics"
+          value="{{ values.company }}"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('company') else 'false' }}"
+          aria-describedby="error-company"
+        />
+        <p
+          id="error-company"
+          class="field-error{% if not errors.get('company') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('company', '') }}</p>
+      </div>
+
+      <div class="field-group">
+        <label for="lead-industry" class="field-label">
+          Industry <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <select
+          id="lead-industry"
+          name="industry"
+          class="form-control form-select"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('industry') else 'false' }}"
+          aria-describedby="error-industry"
+        >
+          <option value="">Select an industry</option>
+          {% for option in industries %}
+          <option
+            value="{{ option }}"
+            {% if values.industry == option %}selected{% endif %}
+          >{{ option }}</option>
+          {% endfor %}
+        </select>
+        <p
+          id="error-industry"
+          class="field-error{% if not errors.get('industry') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('industry', '') }}</p>
+      </div>
+
+      <div class="field-group">
+        <label for="lead-revenue" class="field-label">
+          Monthly Revenue <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <select
+          id="lead-revenue"
+          name="monthly_revenue"
+          class="form-control form-select"
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('monthly_revenue') else 'false' }}"
+          aria-describedby="error-monthly_revenue"
+        >
+          <option value="">Select monthly revenue</option>
+          {% for option in revenue_ranges %}
+          <option
+            value="{{ option }}"
+            {% if values.monthly_revenue == option %}selected{% endif %}
+          >{{ option }}</option>
+          {% endfor %}
+        </select>
+        <p
+          id="error-monthly_revenue"
+          class="field-error{% if not errors.get('monthly_revenue') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('monthly_revenue', '') }}</p>
+      </div>
+
+      <div class="field-group field-group--full">
+        <label for="lead-goals" class="field-label">
+          What are you looking to achieve? <span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span>
+        </label>
+        <textarea
+          id="lead-goals"
+          name="goals"
+          class="form-control form-textarea"
+          rows="4"
+          maxlength="2000"
+          placeholder="Share your main priorities, timeline, or challenges you want to solve."
+          required
+          aria-required="true"
+          aria-invalid="{{ 'true' if errors.get('goals') else 'false' }}"
+          aria-describedby="goals-hint error-goals"
+        >{{ values.goals }}</textarea>
+        <p id="goals-hint" class="field-hint">
+          A few sentences help our team prepare relevant recommendations.
+        </p>
+        <p
+          id="error-goals"
+          class="field-error{% if not errors.get('goals') %} is-hidden{% endif %}"
+          role="alert"
+        >{{ errors.get('goals', '') }}</p>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="submit"
+        id="lead-submit"
+        class="btn btn-primary btn-block"
+        aria-busy="false"
+      >
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-label">Submit inquiry</span>
+      </button>
+    </div>
+  </form>
+{%- endmacro %}

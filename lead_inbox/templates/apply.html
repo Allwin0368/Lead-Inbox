@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "components/brand_mark.html" import brand_mark %}
+{% from "components/lead_form.html" import lead_form %}
+
+{% block title %}Contact Sales · Lead Inbox{% endblock %}
+{% block body_class %}page-apply{% endblock %}
+
+{% block content %}
+<main class="apply-shell">
+  <section class="apply-card" aria-labelledby="apply-title">
+    <header class="apply-header">
+      <div class="apply-brand-row">
+        {{ brand_mark(size="sm") }}
+        <span class="apply-eyebrow">New Client Inquiry</span>
+      </div>
+      <h1 id="apply-title" class="apply-title">
+        Tell us what you’re looking to achieve
+      </h1>
+      <p class="apply-subtitle">
+        Share a few details about your business and goals. Our sales team reviews
+        every request and follows up within one business day.
+      </p>
+    </header>
+
+    <div
+      id="lead-confirmation"
+      class="confirmation-panel{% if not submitted %} is-hidden{% endif %}"
+      role="status"
+      aria-live="polite"
+      tabindex="-1"
+      {% if not submitted %}hidden{% endif %}
+    >
+      <div class="confirmation-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8.5 12.5 2.4 2.4 4.8-5.1" />
+        </svg>
+      </div>
+      <h2 id="confirmation-title" class="confirmation-title">{% if submitted %}Inquiry received{% endif %}</h2>
+      <p id="confirmation-message" class="confirmation-copy">
+        {% if submitted %}
+          Thank you—your inquiry has been received. Our sales team will review
+          your details and follow up within one business day.
+        {% endif %}
+      </p>
+      <p id="confirmation-reference" class="confirmation-meta">
+        {% if submitted %}
+          Reference: <strong>{{ submitted.reference }}</strong>
+        {% endif %}
+      </p>
+      <div class="confirmation-actions">
+        <a href="{{ url_for('main.apply_page') }}" class="btn btn-secondary">
+          Submit another inquiry
+        </a>
+      </div>
+    </div>
+
+    <div id="lead-form-container"{% if submitted %} class="is-hidden" hidden{% endif %}>
+      {{ lead_form(
+        csrf_token=csrf_token,
+        industries=industries,
+        revenue_ranges=revenue_ranges,
+        values=values,
+        errors=errors,
+        banner_kind=banner_kind,
+        banner_message=banner_message
+      ) }}
+    </div>
+
+    <footer class="apply-footer">
+      <span>Your information is reviewed solely by our internal sales team.</span>
+    </footer>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/apply.js') }}"></script>
+{% endblock %}
